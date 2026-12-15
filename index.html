@@ -3,202 +3,190 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Among Us Cardboard VR</title>
-
-<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Among Us VR Test</title>
 <style>
-body { margin: 0; background: #101b35; }
-#loading {
-  position: fixed;
-  inset: 0;
-  background: #101b35;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font: 22px Arial;
-  z-index: 5;
-  text-align: center;
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:#101b35;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+}
+canvas {
+  display:block;
+  width:100%;
+  height:75vh;
+  background:#182c49;
+  touch-action:manipulation;
+}
+button {
+  padding:14px 22px;
+  margin:8px;
+  background:#e6293e;
+  color:white;
+  border:2px solid white;
+  border-radius:10px;
+  font-size:17px;
 }
 </style>
 </head>
-
 <body>
 
-<div id="loading">LOADING AMONG US VR...</div>
-
-<a-scene
-  vr-mode-ui="enabled: true"
-  embedded
-  background="color: #101b35">
-
-  <!-- LIGHTS -->
-  <a-light type="ambient" intensity="1.5"></a-light>
-  <a-light type="directional" position="0 5 5" intensity="1"></a-light>
-
-  <!-- FLOOR -->
-  <a-plane position="0 0 -6"
-    rotation="-90 0 0"
-    width="25" height="25"
-    color="#343b50">
-  </a-plane>
-
-  <!-- WALLS -->
-  <a-box position="0 2 -14"
-    width="20" height="4" depth=".3"
-    color="#64748b"></a-box>
-
-  <a-box position="-10 2 -6"
-    width=".3" height="4" depth="16"
-    color="#64748b"></a-box>
-
-  <a-box position="10 2 -6"
-    width=".3" height="4" depth="16"
-    color="#64748b"></a-box>
-
-  <!-- RED CREWMATE -->
-  <a-entity position="-3 0 -6">
-    <a-cylinder class="clickable"
-      data-name="RED CREWMATE"
-      position="0 .8 0"
-      radius=".45" height="1.3"
-      color="#ed2939"></a-cylinder>
-
-    <a-sphere class="clickable"
-      data-name="RED CREWMATE"
-      position="0 1 .38"
-      radius=".25"
-      scale="1.3 .7 .4"
-      color="#51ddff"></a-sphere>
-
-    <a-text value="RED"
-      position="-.3 1.6 0"
-      color="white" width="3"></a-text>
-  </a-entity>
-
-  <!-- BLUE CREWMATE -->
-  <a-entity position="0 0 -8">
-    <a-cylinder class="clickable"
-      data-name="BLUE CREWMATE"
-      position="0 .8 0"
-      radius=".45" height="1.3"
-      color="#176bff"></a-cylinder>
-
-    <a-sphere class="clickable"
-      data-name="BLUE CREWMATE"
-      position="0 1 .38"
-      radius=".25"
-      scale="1.3 .7 .4"
-      color="#51ddff"></a-sphere>
-  </a-entity>
-
-  <!-- GREEN CREWMATE -->
-  <a-entity position="3 0 -6">
-    <a-cylinder class="clickable"
-      data-name="GREEN CREWMATE"
-      position="0 .8 0"
-      radius=".45" height="1.3"
-      color="#18c65b"></a-cylinder>
-
-    <a-sphere class="clickable"
-      data-name="GREEN CREWMATE"
-      position="0 1 .38"
-      radius=".25"
-      scale="1.3 .7 .4"
-      color="#51ddff"></a-sphere>
-  </a-entity>
-
-  <!-- TASK PANEL -->
-  <a-box class="clickable"
-    data-name="TASK COMPLETED!"
-    position="-5 1.3 -8"
-    width="1.5" height="1.5" depth=".3"
-    color="#00c8ff">
-  </a-box>
-
-  <a-text value="TASK PANEL"
-    position="-5.8 2.3 -8"
-    color="yellow" width="4">
-  </a-text>
-
-  <!-- EMERGENCY BUTTON -->
-  <a-cylinder class="clickable"
-    data-name="EMERGENCY MEETING!"
-    position="4 1 -9"
-    radius=".8" height=".3"
-    color="red">
-  </a-cylinder>
-
-  <a-text value="EMERGENCY"
-    position="3.3 1.6 -9"
-    color="yellow" width="4">
-  </a-text>
-
-  <!-- CAMERA -->
-  <a-camera position="0 1.6 0"
-    wasd-controls="acceleration: 25"
-    look-controls="magicWindowTrackingEnabled: true">
-
-    <a-entity
-      cursor="fuse: true; fuseTimeout: 1000"
-      raycaster="objects: .clickable; far: 20"
-      position="0 0 -1"
-      geometry="primitive: ring; radiusInner: .015; radiusOuter: .025"
-      material="color: yellow; shader: flat">
-    </a-entity>
-
-    <a-text id="message"
-      value="LOOK AT SOMETHING!"
-      position="-.9 -.65 -2"
-      color="yellow"
-      width="2.5">
-    </a-text>
-
-  </a-camera>
-
-</a-scene>
+<h2>AMONG US VR</h2>
+<canvas id="game"></canvas>
+<div id="status">GAME LOADED! Click a crewmate!</div>
+<button onclick="vr()">GOOGLE CARDBOARD VR</button>
+<button onclick="move()">MOVE</button>
 
 <script>
-const scene = document.querySelector("a-scene");
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const status=document.getElementById("status");
 
-function showError(message) {
-  const screen = document.getElementById("loading");
-  screen.innerHTML = message;
+let player=0;
+let vrMode=false;
+let yaw=0;
+
+const crew=[
+ {x:-1,color:"#ed2939",name:"RED CREWMATE"},
+ {x:0,color:"#176bff",name:"BLUE CREWMATE"},
+ {x:1,color:"#18c65b",name:"GREEN CREWMATE"}
+];
+
+function resize(){
+ canvas.width=window.innerWidth*devicePixelRatio;
+ canvas.height=window.innerHeight*.75*devicePixelRatio;
+}
+window.addEventListener("resize",resize);
+resize();
+
+function drawView(left,width,eye){
+ ctx.save();
+ ctx.beginPath();
+ ctx.rect(left,0,width,canvas.height);
+ ctx.clip();
+
+ const cx=left+width/2;
+ const h=canvas.height;
+
+ ctx.fillStyle="#182b49";
+ ctx.fillRect(left,0,width,h);
+
+ // BACK WALL
+ ctx.fillStyle="#53647c";
+ ctx.fillRect(left,h*.05,width,h*.48);
+
+ // WALL PANELS
+ for(let i=0;i<8;i++){
+   ctx.strokeStyle="#71849e";
+   ctx.lineWidth=4;
+   ctx.strokeRect(left+i*width/8,h*.08,width/8,h*.4);
+ }
+
+ // FLOOR
+ ctx.fillStyle="#343b50";
+ ctx.beginPath();
+ ctx.moveTo(left,h*.53);
+ ctx.lineTo(left+width,h*.53);
+ ctx.lineTo(left+width,h);
+ ctx.lineTo(left,h);
+ ctx.fill();
+
+ // FLOOR LINES
+ ctx.strokeStyle="#00b9d8";
+ ctx.lineWidth=2;
+ for(let i=0;i<8;i++){
+   ctx.beginPath();
+   ctx.moveTo(left+i*width/7,h*.53);
+   ctx.lineTo(cx+(i-3.5)*width*.35,h);
+   ctx.stroke();
+ }
+
+ // CREWMATES
+ crew.forEach((c,i)=>{
+   let screenX=cx+(c.x-player-yaw)*width*.23-eye*8;
+   let scale=1/(1+Math.abs(c.x-player)*.18);
+   let size=width*.095*scale;
+   let bottom=h*.77;
+
+   ctx.fillStyle=c.color;
+   ctx.beginPath();
+   ctx.roundRect(screenX-size/2,bottom-size*1.5,
+     size,size*1.5, size*.35);
+   ctx.fill();
+
+   ctx.fillStyle="#9cecff";
+   ctx.beginPath();
+   ctx.ellipse(screenX+size*.13,bottom-size*1.1,
+     size*.36,size*.2,0,0,Math.PI*2);
+   ctx.fill();
+
+   ctx.fillStyle="white";
+   ctx.font="bold "+Math.max(12,size*.2)+"px Arial";
+   ctx.textAlign="center";
+   ctx.fillText(c.name.split(" ")[0],screenX,bottom+25);
+ });
+
+ // TASK PANEL
+ ctx.fillStyle="#087d9d";
+ ctx.fillRect(cx-width*.38,h*.37,width*.12,h*.18);
+ ctx.fillStyle="white";
+ ctx.font="bold 18px Arial";
+ ctx.fillText("TASK",cx-width*.32,h*.34);
+
+ // RETICLE
+ ctx.strokeStyle="yellow";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.arc(cx,h*.5,10,0,Math.PI*2);
+ ctx.stroke();
+
+ ctx.restore();
 }
 
-if (!window.AFRAME) {
-  showError("GAME ENGINE FAILED TO LOAD. CHECK YOUR INTERNET.");
-} else {
-  scene.addEventListener("loaded", function() {
+function render(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(vrMode){
+   drawView(0,canvas.width/2,-1);
+   drawView(canvas.width/2,canvas.width/2,1);
+ } else {
+   drawView(0,canvas.width,0);
+ }
+ requestAnimationFrame(render);
+}
+render();
 
-    document.getElementById("loading").style.display = "none";
-
-    document.querySelectorAll(".clickable").forEach(object => {
-      object.addEventListener("click", function() {
-        const name = this.getAttribute("data-name");
-
-        document.getElementById("message")
-          .setAttribute("value", name);
-
-        this.setAttribute("scale", "1.15 1.15 1.15");
-
-        setTimeout(() => {
-          this.setAttribute("scale", "1 1 1");
-        }, 400);
-      });
-    });
-
-  });
+function clickGame(e){
+ const rect=canvas.getBoundingClientRect();
+ const x=(e.clientX-rect.left)/rect.width;
+ let index=Math.round((x-.5)*4+player+yaw+1);
+ index=Math.max(0,Math.min(2,index));
+ status.textContent="YOU CLICKED: "+crew[index].name+"!";
 }
 
-setTimeout(() => {
-  if (document.getElementById("loading").style.display !== "none") {
-    showError("GAME IS TAKING TOO LONG TO LOAD. REFRESH THE PAGE.");
-  }
-}, 12000);
+canvas.addEventListener("click",clickGame);
+canvas.addEventListener("touchstart",e=>{
+ const t=e.touches[0];
+ clickGame(t);
+},{passive:true});
+
+function move(){
+ player+=.5;
+ status.textContent="YOU MOVED FORWARD!";
+}
+
+function vr(){
+ vrMode=!vrMode;
+ status.textContent=vrMode?
+ "CARDBOARD SPLIT SCREEN ENABLED!":
+ "NORMAL SCREEN ENABLED!";
+}
+
+window.addEventListener("deviceorientation",e=>{
+ if(e.gamma!==null) yaw=Math.max(-1,Math.min(1,e.gamma/45));
+});
 </script>
-
 </body>
 </html>
